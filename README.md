@@ -59,9 +59,9 @@ and is read by Pi's built-in MCP support):
 2. **Environment** — `config/<env>/<name>.json(.c)`
 3. **Environment local** — `config/<env>/<name>.local.json(.c)` (gitignored)
 
-The build detects `home` on `MacBook-Pro.local` and uses `work` elsewhere. To
-inspect another environment without changing the hostname, set
-`PI_BUILD_ENV`, for example `PI_BUILD_ENV=home just build`.
+The build selects `home` on `MacBook-Pro.local` and `agent-mac-mini`. It selects
+`work` on other hosts. To select a different profile, set `PI_BUILD_ENV`, for
+example `PI_BUILD_ENV=home just build`.
 
 String values using `${VAR_NAME}` are resolved from the build environment.
 Missing variables fail the build. Each `modelAliases` entry has a `model`

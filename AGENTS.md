@@ -49,8 +49,8 @@ contents from `agent/`; the primary builder deliberately excludes its runtime
 Read it instead of duplicating that detail here. The invariants an agent must
 not break:
 
-- `build.ts` takes no profile argument. Environment is `home` on
-  `MacBook-Pro.local` and `work` everywhere else. Override with `PI_BUILD_ENV`.
+- `build.ts` takes no profile argument. It selects the profile by hostname as
+  described in `README.md`. Override it with `PI_BUILD_ENV`.
 - An extension or skill is deployed **only** when its name is in `pi.jsonc`
   under `pi.extensions`, `pi.skills`, or `pi.uiShSkills`. Adding the source
   directory alone does nothing.
