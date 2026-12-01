@@ -6,12 +6,12 @@
   "defaultThinkingLevel": "high",
   "modelAliases": {
     "fast": { "model": "litellm-openai/gpt-6-luna", "thinking": "high" },
-    "standard": { "model": "litellm-openai/gpt-6-sol", "thinking": "high" },
+    "standard": { "model": "litellm-openai/gpt-6.2-sol", "thinking": "high" },
     "reviewer": { "model": "litellm-anthropic/claude-opus-5-5", "thinking": "high" },
   },
   "enabledModels": [
-    "litellm-openai/gpt-6-astra",
-    "litellm-openai/gpt-6.1-sol",
+    "litellm-openai/gpt-6.2-astra",
+    "litellm-openai/gpt-6.2-sol",
     "litellm-openai/gpt-6-luna",
     "litellm-anthropic/claude-opus-5-5",
     "litellm-anthropic/claude-sonnet-5-5",
@@ -20,8 +20,8 @@
   ],
 
   "compaction": {
-    "provider": "litellm-openai",
-    "model": "gpt-6-luna",
+    "fallbackProvider": "litellm-google",
+    "fallbackModel": "gemini-3-flash",
   },
   "sessionTitle": {
     "provider": "litellm-openai",
@@ -35,7 +35,7 @@
       },
       "researcher": {
         "thinking": "high",
-        "model": "litellm-openai/gpt-6-sol",
+        "model": "litellm-openai/gpt-6.2-sol",
       },
       "scout": {
         "thinking": "high",
@@ -43,7 +43,7 @@
       },
       "worker": {
         "thinking": "high",
-        "model": "litellm-openai/gpt-6-sol",
+        "model": "litellm-openai/gpt-6.2-sol",
       },
       "reviewer": {
         "thinking": "{{model.reviewer.thinking}}",

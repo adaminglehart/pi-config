@@ -8,7 +8,7 @@ This copy replaces the upstream Git package in the primary Pi agent.
 Pi loads `index.ts`, which loads the upstream entry point in `src/index.ts`.
 Pi supplies the peer dependencies at runtime.
 
-## Local change
+## Local changes
 
 `setCacheBreakpoint` removes the message's existing cache markers before it
 marks the last content block. This prevents a fifth marker on Fable requests
@@ -17,7 +17,8 @@ after a tool result.
 Upstream issue: https://github.com/earendil-works/pi-claude-code/issues/10
 Upstream proposed fix: https://github.com/earendil-works/pi-claude-code/pull/11
 
-The other upstream source files and tests are unchanged.
+LiteLLM routing uses the change from `adaminglehart/pi-claude-code` commit
+`8723afb22c9710e288aa0dd2adbc624fe5f84f2a`.
 
 ## Checks
 
@@ -29,7 +30,8 @@ pnpm --dir extensions/claude-code run check
 just apply
 ```
 
-The local test file is `tests/cache-breakpoints.test.ts`.
+The local tests are `tests/cache-breakpoints.test.ts` and
+`tests/litellm.test.ts`.
 
 ## Return to upstream
 
@@ -46,7 +48,14 @@ Optional environment variables:
 
 - `PI_CLAUDE_CODE_COMMAND`: Claude Code executable path or name.
 - `PI_CLAUDE_CODE_CONFIG_DIR`: Claude Code configuration directory.
+- `PI_CLAUDE_CODE_LITELLM_BASE_URL`: LiteLLM root URL, without `/v1`.
+- `PI_CLAUDE_CODE_LITELLM_API_KEY`: LiteLLM virtual key.
 
-Requests count against the Claude subscription's usage limits. Upstream warns
-that Anthropic can change this billing policy. This local copy does not change
-authentication or billing behavior.
+Set both LiteLLM variables to route Claude model requests through the gateway.
+The home `fnox.toml` sets both variables and uses `LITELLM_PI_API_KEY` for the
+gateway key. Claude Code still manages its subscription login. A gateway
+failure does not cause a direct retry. If neither variable is set, the
+provider connects directly to Anthropic.
+
+Requests count against the Claude subscription's usage limits. Anthropic
+can change this billing policy.

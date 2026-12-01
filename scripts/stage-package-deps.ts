@@ -78,6 +78,7 @@ async function main(): Promise<void> {
     [
       "nodeLinker: hoisted",
       "dangerouslyAllowAllBuilds: true",
+      "autoInstallPeers: false",
       "minimumReleaseAgeExclude:",
       ...packages.map(({ spec }) => `  - ${JSON.stringify(spec)}`),
       "",

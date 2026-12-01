@@ -27,7 +27,7 @@ test("Codex aliases send base model IDs for chat and compaction", async () => {
   });
   const provider = createCodexSpeedProvider();
   const model: Model<"openai-codex-responses"> = {
-    id: "gpt-6.1-sol-fast", name: "Sol Fast", provider: "openai-codex",
+    id: "gpt-6.2-sol-fast", name: "Sol Fast", provider: "openai-codex",
     api: "openai-codex-responses", baseUrl: server.url.toString(),
     reasoning: true, input: ["text"], contextWindow: 272000, maxTokens: 128000,
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
@@ -36,7 +36,7 @@ test("Codex aliases send base model IDs for chat and compaction", async () => {
   const context = normalizeContext({ messages });
   const options = { apiKey, transport: "sse" as const, timeoutMs: 5000 };
   try {
-    for (const id of ["gpt-6.1-sol-fast", "gpt-6-astra-fast", "gpt-6-luna-fast", "gpt-6-astra-ultrafast", "gpt-6.1-sol"]) {
+    for (const id of ["gpt-6.2-sol-fast", "gpt-6.2-astra-fast", "gpt-6-luna-fast", "gpt-6.2-astra-ultrafast", "gpt-6.2-sol"]) {
       for (const stream of [provider.stream.bind(provider), provider.streamSimple.bind(provider)]) {
         const response = await stream({ ...model, id }, context, options).result();
         assert.equal(response.stopReason, "stop", response.errorMessage ?? "");
@@ -57,7 +57,7 @@ test("Codex aliases send base model IDs for chat and compaction", async () => {
       (requestModel, transcript, requestOptions) => provider.streamSimple({ ...requestModel, api: "openai-codex-responses" }, transcript, { ...requestOptions, ...options }));
     assert.equal(requests.length - before, 2);
     for (const request of requests.slice(before)) {
-      assert.deepEqual(request, { model: "gpt-6.1-sol", service_tier: "priority" });
+      assert.deepEqual(request, { model: "gpt-6.2-sol", service_tier: "priority" });
     }
   } finally {
     server.stop(true);

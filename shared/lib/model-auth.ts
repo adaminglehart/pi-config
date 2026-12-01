@@ -12,7 +12,7 @@ export type ModelAuth =
 
 /** Resolve the request auth for a model that the caller already has. */
 export async function getModelAuth(
-  modelRegistry: ModelRegistry,
+  modelRegistry: Pick<ModelRegistry, "getApiKeyAndHeaders">,
   model: Model<Api> | undefined,
 ): Promise<ModelAuth> {
   if (!model) return { ok: false, error: "No active model selected." };
@@ -29,7 +29,7 @@ export async function getModelAuth(
 
 /** Find a configured model by provider and id, then resolve its request auth. */
 export async function findModelAuth(
-  modelRegistry: ModelRegistry,
+  modelRegistry: Pick<ModelRegistry, "find" | "getApiKeyAndHeaders">,
   provider: string,
   modelId: string,
 ): Promise<ModelAuth> {

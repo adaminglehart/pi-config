@@ -44,6 +44,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import crypto from "node:crypto";
 import os from "node:os";
 import {
+  type Component,
   Container,
   type Focusable,
   Input,
@@ -2046,22 +2047,10 @@ export default function todosExtension(pi: ExtensionAPI) {
         let selector: TodoSelectorComponent | null = null;
         let actionMenu: TodoActionMenuComponent | null = null;
         let deleteConfirm: TodoDeleteConfirmComponent | null = null;
-        let activeComponent: {
-          render: (width: number) => string[];
-          invalidate: () => void;
-          handleInput?: (data: string) => void;
-          focused?: boolean;
-        } | null = null;
+        let activeComponent: (Component & Partial<Focusable>) | null = null;
         let wrapperFocused = false;
 
-        const setActiveComponent = (
-          component: {
-            render: (width: number) => string[];
-            invalidate: () => void;
-            handleInput?: (data: string) => void;
-            focused?: boolean;
-          } | null,
-        ) => {
+        const setActiveComponent = (component: typeof activeComponent) => {
           if (activeComponent && "focused" in activeComponent) {
             activeComponent.focused = false;
           }

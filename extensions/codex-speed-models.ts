@@ -3,10 +3,10 @@ import { builtinProviders } from "@earendil-works/pi-ai/providers/all";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 const variants = [
-  { model: "gpt-6-astra", tier: "fast" },
-  { model: "gpt-6.1-sol", tier: "fast" },
+  { model: "gpt-6.2-astra", tier: "fast" },
+  { model: "gpt-6.2-sol", tier: "fast" },
   { model: "gpt-6-luna", tier: "fast" },
-  { model: "gpt-6-astra", tier: "ultrafast" },
+  { model: "gpt-6.2-astra", tier: "ultrafast" },
 ] as const;
 
 export function createCodexSpeedProvider(): Provider {

@@ -69,6 +69,21 @@ Missing variables fail the build. Each `modelAliases` entry has a `model`
 and `{{model.fast.thinking}}` for its thinking level in settings or agent files.
 The `/fast` and `/default` commands set both values.
 
+## Home model routing
+
+The home default, model cycle, subagents, compaction, and session titles use
+`https://litellm.inglehart.io` with the `pi-home` virtual key. Start Pi with
+the fnox environment so it can read `LITELLM_PI_API_KEY`.
+
+Codex uses the ChatGPT login on LiteLLM. The Fast models request priority;
+the installed LiteLLM version does not send the Ultrafast tier. Claude uses
+the local Claude Code subscription login and the same gateway key. Gemini
+and the configured homelab chat models also use the gateway.
+
+Pi keeps the provider recorded in a saved session. After you resume a
+session that used a direct provider, use `/default` or select a gateway
+model before you send a new prompt.
+
 ## Commands
 
 ```bash
@@ -107,7 +122,8 @@ scripts there.
 
 The deploy flow also stages exact `npm:` package pins from generated
 `settings.json` under `build/agent/npm/` using pnpm, then syncs that complete
-tree to the destination. This keeps native dependency install checks under the
+tree to the destination. Pi supplies the host peer dependencies at runtime.
+This keeps native dependency install checks under the
 repository, where work-machine execution policy permits them, instead of
 letting Pi reconcile packages under `~/.pi/agent/npm/` at startup.
 

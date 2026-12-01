@@ -7,7 +7,7 @@ import { createBtwResourceLoader } from "../btw";
 // Run this file separately from the overlay tests, which mock the SDK.
 test("BTW changes the Sol Fast alias in side and summary requests", async () => {
 	const model: Model<"openai-codex-responses"> = {
-		id: "gpt-6.1-sol-fast", name: "Sol Fast", provider: "openai-codex",
+		id: "gpt-6.2-sol-fast", name: "Sol Fast", provider: "openai-codex",
 		api: "openai-codex-responses", baseUrl: "https://example.com",
 		reasoning: true, input: ["text"], contextWindow: 272000, maxTokens: 128000,
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
@@ -43,7 +43,7 @@ test("BTW changes the Sol Fast alias in side and summary requests", async () => 
 					throw new Error("Stop before the network request");
 				},
 			}).result();
-			assert.equal(requestModel, "gpt-6.1-sol");
+			assert.equal(requestModel, "gpt-6.2-sol");
 			assert.equal(response.errorMessage, "Stop before the network request");
 		} finally {
 			session.dispose();
