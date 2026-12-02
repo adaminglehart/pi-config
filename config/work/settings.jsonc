@@ -15,6 +15,7 @@
     "litellm-openai/gpt-6-luna",
     "litellm-anthropic/claude-opus-5-5",
     "litellm-anthropic/claude-sonnet-5-5",
+    "litellm-anthropic/claude-fable-5-2",
     "litellm-google/gemini-3.1-pro",
     "litellm-google/gemini-3-flash",
   ],
