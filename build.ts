@@ -346,8 +346,9 @@ async function buildPrimaryAgent(): Promise<void> {
 
   const manifest = await readManifest();
   const { extensions, skills, uiShSkills } = manifest.pi;
-  const selectedSkills = [...skills, ...uiShSkills];
-  if (new Set(selectedSkills).size !== selectedSkills.length) {
+  // ui.sh skills are shared from ~/.agents/skills, which Pi also loads, so a
+  // Pi skill with the same name would collide.
+  if (skills.some((name) => uiShSkills.includes(name))) {
     fatal("A skill is selected by both pi.skills and pi.uiShSkills");
   }
 
@@ -409,7 +410,7 @@ async function buildPrimaryAgent(): Promise<void> {
   mkdirSync(skillOutputDir, { recursive: true });
   // Skills are copied without build substitution so their literal {{...}}
   // examples and templates remain unchanged.
-  for (const skillName of selectedSkills) {
+  for (const skillName of skills) {
     const source = join(SKILLS_DIR, skillName);
     if (!existsSync(source)) fatal(`Skill not found: ${source}`);
     const destination = join(skillOutputDir, skillName);

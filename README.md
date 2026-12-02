@@ -31,10 +31,16 @@ extension and skill allowlists. Add an extension or skill to the respective
 source directory first, then explicitly add its name to the appropriate
 allowlist in `pi.jsonc`.
 
-ui.sh skills are the exception. `just update-ui-skills` downloads every skill
-available to `UIDOTSH_TOKEN` into `skills/` and updates the checked-in
-`pi.uiShSkills` list in `pi.jsonc`. Updating is explicit so normal builds stay
-offline and do not change reviewed skill content.
+`skills/` holds only Pi-specific skills. Skills for all agents are in
+`~/dev/dotfiles/home/.agents/skills/`, and Pi loads them from
+`~/.agents/skills`.
+
+ui.sh skills are shared skills. `just update-ui-skills` downloads every skill
+available to `UIDOTSH_TOKEN` into `~/dev/dotfiles/home/.agents/skills/`, links
+each one from `~/dev/dotfiles/home/.claude/skills/`, and updates the checked-in
+`pi.uiShSkills` list in `pi.jsonc`. The Pi build does not copy these skills.
+Updating is explicit so normal builds stay offline and do not change reviewed
+skill content. Apply dotfiles after an update.
 
 ## Herdr extension ownership
 
@@ -46,7 +52,8 @@ that file. Use `herdr integration install pi` to install or update it, and
 ## Zero Tech Debt skill
 
 Use `/skill:zero-tech-debt` to simplify a change around its intended behavior.
-The local skill is in `skills/zero-tech-debt/SKILL.md`. It checks current callers
+The shared skill is in
+`~/dev/dotfiles/home/.agents/skills/zero-tech-debt/SKILL.md`. It checks current callers
 before removing compatibility code and keeps cleanup within the requested scope.
 
 ## Configuration merge order

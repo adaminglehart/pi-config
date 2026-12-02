@@ -32,11 +32,8 @@
       "websearch"
     ],
     "skills": [
-      "herdr",
       "pi-extension",
-      "session-reader",
-      "agent-browser",
-      "zero-tech-debt"
+      "session-reader"
     ],
     "uiShSkills": [
       "add-dark-mode",

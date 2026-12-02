@@ -11,7 +11,7 @@ doctor:
 build:
     bun run build.ts
 
-# Download all current ui.sh skills into the repository
+# Download all current ui.sh skills into the dotfiles shared skills directory
 update-ui-skills:
     fnox exec -- bun run scripts/update-ui-skills.ts
 

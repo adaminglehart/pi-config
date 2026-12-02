@@ -2,18 +2,26 @@
 
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
+  readlinkSync,
   renameSync,
   rmSync,
   statSync,
+  symlinkSync,
+  unlinkSync,
 } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { applyEdits, modify } from "jsonc-parser";
 import { MANIFEST_PATH, readManifest } from "./manifest.ts";
 
-const ROOT = join(import.meta.dirname, "..");
-const SKILLS_DIR = join(ROOT, "skills");
+// ui.sh skills are shared by all agents, so they live in the dotfiles shared
+// skills directory. Claude Code reads them through links in its skills directory.
+const DOTFILES_HOME = join(homedir(), "dev", "dotfiles", "home");
+const SKILLS_DIR = join(DOTFILES_HOME, ".agents", "skills");
+const CLAUDE_SKILLS_DIR = join(DOTFILES_HOME, ".claude", "skills");
 const API_URL = "https://ui.sh/api/skills";
 
 interface SkillSummary {
@@ -57,6 +65,14 @@ function resolveSkillFile(root: string, fileName: string): string {
   return path;
 }
 
+function claudeLinkTarget(name: string): string {
+  return join("..", "..", ".agents", "skills", name);
+}
+
+function hasPath(path: string): boolean {
+  return lstatSync(path, { throwIfNoEntry: false }) !== undefined;
+}
+
 async function fetchJson<T>(url: string, token: string): Promise<T> {
   const response = await fetch(url, {
     headers: {
@@ -96,7 +112,21 @@ if (overlap.length > 0) {
 }
 const previousNames = new Set(manifest.pi.uiShSkills);
 const manifestText = await Bun.file(MANIFEST_PATH).text();
-mkdirSync(SKILLS_DIR, { recursive: true });
+for (const dir of [SKILLS_DIR, CLAUDE_SKILLS_DIR]) {
+  if (!existsSync(dir)) fatal(`Dotfiles skills directory not found: ${dir}`);
+}
+for (const name of new Set([...names, ...previousNames])) {
+  const linkPath = join(CLAUDE_SKILLS_DIR, name);
+  if (
+    hasPath(linkPath) &&
+    !(
+      lstatSync(linkPath).isSymbolicLink() &&
+      readlinkSync(linkPath) === claudeLinkTarget(name)
+    )
+  ) {
+    fatal(`Refusing to replace non-ui.sh Claude skill entry: ${linkPath}`);
+  }
+}
 const stagingRoot = mkdtempSync(join(SKILLS_DIR, ".ui-sh-staging-"));
 
 try {
@@ -181,6 +211,16 @@ try {
     throw error;
   } finally {
     rmSync(backupRoot, { recursive: true, force: true });
+  }
+
+  // The link step is idempotent, so rerun the command if it fails here.
+  for (const name of previousNames) {
+    const linkPath = join(CLAUDE_SKILLS_DIR, name);
+    if (!names.includes(name) && hasPath(linkPath)) unlinkSync(linkPath);
+  }
+  for (const name of names) {
+    const linkPath = join(CLAUDE_SKILLS_DIR, name);
+    if (!hasPath(linkPath)) symlinkSync(claudeLinkTarget(name), linkPath);
   }
 
   console.log(`\n✓ Updated ${names.length} ui.sh skills`);

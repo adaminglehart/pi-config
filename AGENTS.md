@@ -27,8 +27,12 @@ Authoritative source:
 
 - `pi.jsonc` — primary destination plus extension/skill selection; its
   `pi.uiShSkills` list is owned by `just update-ui-skills`
-- `agent/` — `AGENTS.md` (the global agent prompt), agent definitions, deploy hook
-- `extensions/` and `skills/` — shared selectable components
+- `agent/` — `AGENTS.md` (the Pi-only agent prompt), agent definitions, deploy
+  hook. Rules for all agents belong in `~/dev/dotfiles/home/AGENTS.md`.
+- `extensions/` and `skills/` — shared selectable components. `skills/` holds
+  only Pi-specific skills. Skills for all agents, including the ui.sh skills,
+  belong in `~/dev/dotfiles/home/.agents/skills/`; Pi loads them from
+  `~/.agents/skills`.
 - `config/` — base and environment-specific generated config layers
 - `shared/lib/` — code staged to `extensions/_lib/`
 - `build.ts`, `scripts/`, `package.json`, `tsconfig.json`, and `Justfile` — build,
@@ -52,8 +56,9 @@ not break:
 - `build.ts` takes no profile argument. It selects the profile by hostname as
   described in `README.md`. Override it with `PI_BUILD_ENV`.
 - An extension or skill is deployed **only** when its name is in `pi.jsonc`
-  under `pi.extensions`, `pi.skills`, or `pi.uiShSkills`. Adding the source
-  directory alone does nothing.
+  under `pi.extensions` or `pi.skills`. Adding the source directory alone does
+  nothing. `pi.uiShSkills` only records the ui.sh skills that
+  `just update-ui-skills` manages in the dotfiles shared skills directory.
 - Generated config merges three layers, later over earlier:
   `config/<name>.base.json(.c)`, `config/<env>/<name>.json(.c)`, then
   `config/<env>/<name>.local.json(.c)`. The `*.local.*` layers are gitignored
@@ -77,7 +82,7 @@ just apply              # Build and deploy the primary agent
 just deploy             # Alias of `just apply`
 just diff               # Inspect build/agent/ against its destination
 just clean              # Remove generated output and managed deployed files
-just update-ui-skills   # Download current ui.sh skills and refresh their allowlist
+just update-ui-skills   # Download current ui.sh skills into dotfiles and refresh their list
 just honcho-env         # Generate honcho/.env for the active environment
 ```
 
