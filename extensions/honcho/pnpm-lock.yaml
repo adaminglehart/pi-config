@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@honcho-ai/sdk':
-        specifier: 2.8.0
-        version: 2.8.0
+        specifier: 2.10.0
+        version: 2.10.0
     devDependencies:
       '@types/node':
         specifier: ^26.6.11
@@ -177,8 +177,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@honcho-ai/sdk@2.8.0':
-    resolution: {integrity: sha512-bcaxg5X9hB17qln3ge2m5fna0o0YoZgI/e6KuXSoRBwEp/6L2etY/zf1vWmmuiCx/2YeSWzmidJm5//20GvIsg==}
+  '@honcho-ai/sdk@2.10.0':
+    resolution: {integrity: sha512-1h+bms6IeoHIDN9PSZbmYPPgjpBgvdt4bLrCfU73pnMKRmDYaWtL090dpuSb7gEsBD09uQ4WsgM92zIgmI5SJA==}
 
   '@types/node@26.6.11':
     resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
@@ -284,7 +284,7 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@honcho-ai/sdk@2.8.0':
+  '@honcho-ai/sdk@2.10.0':
     dependencies:
       zod: 4.0.0
 
