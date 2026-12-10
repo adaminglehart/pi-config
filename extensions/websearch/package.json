@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "parallel-web": "^1.5.0"
+    "parallel-web": "^1.7.0"
   }
 }
