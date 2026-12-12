@@ -2,26 +2,28 @@
   "honcho": {
     "baseUrl": "https://honcho.inglehart.io",
   },
-  "defaultModel": "litellm/chatgpt/gpt-6.2-sol-fast",
+  "defaultModel": "claude-code/claude-opus-5-5",
   "defaultThinkingLevel": "high",
   "modelAliases": {
-    "fast": { "model": "litellm/chatgpt/gpt-6-luna", "thinking": "max" },
+    "fast": { "model": "claude-code/claude-haiku-5-5", "thinking": "max" },
     "standard": { "model": "litellm/chatgpt/gpt-6.2-sol", "thinking": "medium" },
-    "reviewer": { "model": "litellm/chatgpt/gpt-6.2-astra", "thinking": "high" },
+    "reviewer": { "model": "litellm/chatgpt/gpt-6.3-astra", "thinking": "high" },
   },
   "enabledModels": [
     "claude-code/claude-opus-5-5",
     "claude-code/claude-fable-5-2",
     "claude-code/claude-sonnet-5-5",
-    "litellm/chatgpt/gpt-6.2-astra",
+    "claude-code/claude-haiku-5-5",
+    "google-ai-ultra/gemini-4-neon",
+    "litellm/chatgpt/gpt-6.3-astra",
     "litellm/chatgpt/gpt-6.2-sol",
     "litellm/chatgpt/gpt-6-luna",
-    "litellm/chatgpt/gpt-6.2-astra-fast",
+    "litellm/chatgpt/gpt-6.3-astra-fast",
     "litellm/chatgpt/gpt-6.2-sol-fast",
     "litellm/chatgpt/gpt-6-luna-fast",
     "litellm/gemini-4-neon",
-    "litellm/inkling-2-mini",
-    "litellm/qwen3.8-27b-q4",
+    // "litellm/inkling-2-mini",
+    "litellm/qwen4-35b-a3b",
     "litellm/gb10-deepseek-v4.1-flash-exl3",
     "litellm/opencode-go/deepseek-v4.1-flash",
   ],
@@ -32,12 +34,16 @@
     "fallbackProvider": "litellm",
     "fallbackModel": "gemini-4-neon",
   },
+  "question": {
+    "provider": "litellm",
+    "model": "chatgpt/gpt-6-luna",
+  },
   "sessionTitle": {
     "provider": "litellm",
     "model": "chatgpt/gpt-6-luna",
   },
   "subagents": {
-    "defaultModel": "litellm/chatgpt/gpt-6-luna",
+    "defaultModel": "claude-code/claude-haiku-5-5",
     "agentOverrides": {
       "reviewer": {
         "model": "{{model.reviewer}}",

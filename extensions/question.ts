@@ -1,5 +1,4 @@
 import { type Api, type Model, type UserMessage } from "@earendil-works/pi-ai";
-import { complete } from "@earendil-works/pi-ai/compat";
 import {
   BorderedLoader,
   type ExtensionAPI,
@@ -22,6 +21,7 @@ import { type Static, Type } from "typebox";
 import { requestDesktopNotification } from "./_lib/desktop-notification.js";
 import { messageText } from "./_lib/message-text.js";
 import { findModelAuth, getModelAuth, type ModelAuth } from "./_lib/model-auth.js";
+import { getNamespacedConfig } from "./_lib/settings.js";
 
 const QuestionKindSchema = Type.Enum(["single", "multiple", "text"], { type: "string" });
 
@@ -62,9 +62,6 @@ const QuestionParamsSchema = Type.Object({
 
 type QuestionParams = Static<typeof QuestionParamsSchema>;
 
-const EXTRACTION_PROVIDER = "openrouter";
-const EXTRACTION_MODEL = "google/gemini-3.8-flash";
-
 const EXTRACTION_SYSTEM_PROMPT = `Extract all questions that need user input from the assistant message.
 
 Return one JSON object with this structure:
@@ -101,11 +98,11 @@ async function selectExtractionModel(
   currentModel: Model<Api>,
   modelRegistry: ModelRegistry,
 ): Promise<ModelAuth> {
-  const extraction = await findModelAuth(
-    modelRegistry,
-    EXTRACTION_PROVIDER,
-    EXTRACTION_MODEL,
-  );
+  const { provider, model } = getNamespacedConfig("question", {
+    provider: "claude-code",
+    model: "claude-haiku-5-5",
+  });
+  const extraction = await findModelAuth(modelRegistry, provider, model);
   if (extraction.ok && extraction.apiKey) {
     return extraction;
   }
@@ -985,7 +982,7 @@ export default function question(pi: ExtensionAPI) {
               content: [{ type: "text", text: assistantText }],
               timestamp: Date.now(),
             };
-            const response = await complete(
+            const response = await modelRegistry.complete(
               extractionModel,
               { systemPrompt: EXTRACTION_SYSTEM_PROMPT, messages: [userMessage] },
               { apiKey, headers, signal: loader.signal },

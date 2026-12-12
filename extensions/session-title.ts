@@ -1,5 +1,4 @@
 import path from "node:path";
-import { completeSimple } from "@earendil-works/pi-ai/compat";
 import type {
   ExtensionAPI,
   ExtensionContext,
@@ -23,8 +22,8 @@ const MAX_TITLE_LENGTH = 80;
 
 function readSessionTitleSettings(): { provider: string; model: string } {
   return getNamespacedConfig("sessionTitle", {
-    provider: "openai-codex",
-    model: "gpt-6-luna",
+    provider: "claude-code",
+    model: "claude-haiku-5-5",
   });
 }
 
@@ -96,7 +95,7 @@ async function generateSessionTitle(
     signal,
   };
 
-  const response = await completeSimple(auth.model, context, options);
+  const response = await ctx.modelRegistry.streamSimple(auth.model, context, options).result();
   if (response.stopReason === "error") {
     throw new Error(response.errorMessage || "title model request failed");
   }

@@ -36,7 +36,7 @@ test("Codex aliases send base model IDs for chat and compaction", async () => {
   const context = normalizeContext({ messages });
   const options = { apiKey, transport: "sse" as const, timeoutMs: 5000 };
   try {
-    for (const id of ["gpt-6.2-sol-fast", "gpt-6.2-astra-fast", "gpt-6-luna-fast", "gpt-6.2-astra-ultrafast", "gpt-6.2-sol"]) {
+    for (const id of ["gpt-6.2-sol-fast", "gpt-6.3-astra-fast", "gpt-6-luna-fast", "gpt-6.2-astra-ultrafast", "gpt-6.2-sol"]) {
       for (const stream of [provider.stream.bind(provider), provider.streamSimple.bind(provider)]) {
         const response = await stream({ ...model, id }, context, options).result();
         assert.equal(response.stopReason, "stop", response.errorMessage ?? "");

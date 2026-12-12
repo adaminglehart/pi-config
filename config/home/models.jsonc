@@ -10,9 +10,9 @@
       },
       "models": [
         {
-          "id": "chatgpt/gpt-6.2-astra",
+          "id": "chatgpt/gpt-6.3-astra",
           "api": "openai-responses",
-          "name": "GPT-6.2 Astra",
+          "name": "GPT-6.3 Astra",
           "reasoning": true,
           "input": ["text", "image"],
           "contextWindow": 500000,
@@ -34,13 +34,13 @@
           "cost": { "input": 2, "output": 10, "cacheRead": 0.1, "cacheWrite": 2.5, "tiers": [{ "inputTokensAbove": 272000, "input": 4, "output": 15, "cacheRead": 0.2, "cacheWrite": 5 }] },
         },
         {
-          "id": "chatgpt/gpt-6.2-astra-fast",
+          "id": "chatgpt/gpt-6.3-astra-fast",
           "api": "openai-responses",
-          "name": "GPT-6.2 Astra (Fast)",
+          "name": "GPT-6.3 Astra (Fast)",
           "samplingParams": {
-            "model": "chatgpt/gpt-6.2-astra",
+            "model": "chatgpt/gpt-6.3-astra",
             "service_tier": "priority",
-            "extra_headers": { "x-codex-routing-hint": "model=gpt-6.2-astra;tier=priority" },
+            "extra_headers": { "x-codex-routing-hint": "model=gpt-6.3-astra;tier=priority" },
           },
           "reasoning": true,
           "input": ["text", "image"],
@@ -112,6 +112,14 @@
           "input": ["text", "image"],
           "contextWindow": 500000,
           "compat": { "supportsReasoningEffort": false },
+        },
+        {
+          "id": "qwen4-35b-a3b",
+          "name": "Qwen4 35B A3B",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 500000,
+          "thinkingLevelMap": { "off": "none", "minimal": null, "low": "low", "medium": null, "high": "high", "xhigh": "xhigh", "max": null },
         },
         {
           "id": "qwen3.8-27b-q4",

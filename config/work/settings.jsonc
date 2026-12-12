@@ -10,7 +10,7 @@
     "reviewer": { "model": "litellm-anthropic/claude-opus-5-5", "thinking": "high" },
   },
   "enabledModels": [
-    "litellm-openai/gpt-6.2-astra",
+    "litellm-openai/gpt-6.3-astra",
     "litellm-openai/gpt-6.2-sol",
     "litellm-openai/gpt-6-luna",
     "litellm-anthropic/claude-opus-5-5",
@@ -23,6 +23,10 @@
   "compaction": {
     "fallbackProvider": "litellm-google",
     "fallbackModel": "gemini-3-flash",
+  },
+  "question": {
+    "provider": "litellm-openai",
+    "model": "gpt-6-luna",
   },
   "sessionTitle": {
     "provider": "litellm-openai",
