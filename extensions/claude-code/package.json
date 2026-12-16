@@ -19,7 +19,7 @@
     "@earendil-works/pi-coding-agent": "*"
   },
   "devDependencies": {
-    "tsx": "4.23.15"
+    "tsx": "4.23.16"
   },
   "engines": {
     "node": ">=22.19.0"
