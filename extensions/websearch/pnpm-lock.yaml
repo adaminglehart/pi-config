@@ -10,13 +10,13 @@ importers:
     dependencies:
       parallel-web:
         specifier: ^1.7.0
-        version: 1.7.0
+        version: 1.10.0
 
 packages:
 
-  parallel-web@1.7.0:
-    resolution: {integrity: sha512-EBMe4y08N3U07Vy3hLpXDIO6k1yzCxiwVf5PrwmKhP+abdYLD+oE0oGBbseruk/CIkU0F9G4dzfq+17Fm+d8zg==}
+  parallel-web@1.10.0:
+    resolution: {integrity: sha512-wVG+efcqsS1CnznIHabso8mX0k+pJr+eTtpF2Inot5qaafmK+Xn7W5WGvyz2z4yuXGMMex2tmLceWuL70til4A==}
 
 snapshots:
 
-  parallel-web@1.7.0: {}
+  parallel-web@1.10.0: {}
