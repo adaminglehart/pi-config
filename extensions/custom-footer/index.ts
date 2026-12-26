@@ -8,6 +8,7 @@
  * Usage: pi -e ./custom-footer/index.ts
  */
 
+import { homedir } from "node:os";
 import type {
   ExtensionAPI,
   ExtensionContext,
@@ -161,7 +162,7 @@ function renderDirectorySegment(ctx: FooterContext): string {
   if (!ctx.cwd) return "";
   const color = ansi.fg(colors.text);
   let displayPath = ctx.cwd;
-  const home = "/Users/adaminglehart";
+  const home = homedir();
   if (displayPath.startsWith(home))
     displayPath = "~" + displayPath.slice(home.length);
   return `${color}${displayPath}${ansi.reset}`;
