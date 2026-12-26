@@ -100,9 +100,17 @@ def parse_session(path: str) -> tuple[dict, list[dict], list[dict]]:
     return metadata, events, messages
 
 
+# pi-subagents 0.91 split its one `subagent` tool. These tools launch children
+# and return their results in `details.results`.
+SUBAGENT_RESULT_TOOLS = {"subagent", "subagent_workflow", "subagent_resume"}
+
+
 def extract_subagent_details(msg: dict) -> dict | None:
     """Extract subagent details from a toolResult message."""
-    if msg.get("role") != "toolResult" or msg.get("toolName") != "subagent":
+    if (
+        msg.get("role") != "toolResult"
+        or msg.get("toolName") not in SUBAGENT_RESULT_TOOLS
+    ):
         return None
     details = msg.get("details")
     if not details:
@@ -583,7 +591,7 @@ def print_subagents(turns: list[dict], messages: list[dict], args):
                     if (
                         isinstance(item, dict)
                         and item.get("type") == "toolCall"
-                        and item.get("name") == "subagent"
+                        and item.get("name") in SUBAGENT_RESULT_TOOLS
                     ):
                         call_args = item.get("arguments", {})
                         break

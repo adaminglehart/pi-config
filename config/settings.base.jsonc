@@ -2,7 +2,7 @@
   "lastChangelogVersion": "1.4.0",
   "defaultTools": ["+codemode"],
   "packages": [
-    "npm:pi-subagents@0.90.0",
+    "npm:pi-subagents@0.91.0",
     "npm:pi-prompt-template-model@0.12.3",
     "git:github.com/earendil-works/pi-review"
   ],
@@ -26,8 +26,8 @@
     "storeMessages": true,
     "injectInSubagents": false,
     "storeInSubagents": false,
-    "contextTokens": 4000,
-    "refreshInterval": 5,
+    "contextTokens": 1500,
+    "refreshInterval": 0,
     "maxMessageChars": 12000,
     "searchResults": 10,
     "sdkTimeoutMs": 10000,

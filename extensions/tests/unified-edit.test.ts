@@ -144,3 +144,13 @@ test("multiple file paths have a compact header and separate diffs", () => {
 	assert.equal(plain(row).match(/File: one\.txt/g)?.length, 1);
 	assert.equal(plain(row).match(/File: two\.txt/g)?.length, 1);
 });
+
+test("a leading @ stays part of the path", async () => {
+	await temporaryFile(async (cwd) => {
+		await writeFile(join(cwd, "@sample.txt"), "before\n");
+		const script = "[@sample.txt]\n@REPLACE\n-before\n+after";
+		await tool.execute("test-edit", { text: script }, undefined, undefined, toolContext(cwd));
+		assert.equal(await readFile(join(cwd, "@sample.txt"), "utf8"), "after\n");
+		assert.equal(await readFile(join(cwd, "sample.txt"), "utf8"), "before\n");
+	});
+});

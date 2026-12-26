@@ -17,6 +17,7 @@ import {
   honchoSessionId,
   latestSyncMarker,
   loadHonchoConfig,
+  recordedMemorySection,
   resolveWithDeadline,
   safeParentSessionId,
   selectUnseenMessages,
@@ -135,6 +136,30 @@ describe("loadHonchoConfig", () => {
     assert.equal(config.searchResults, 100);
     assert.equal(config.sdkMaxRetries, 3);
     assert.equal(config.injectContext, false);
+  });
+});
+
+describe("Honcho prompt memory", () => {
+  it("keeps the saved section across other patches and respects removal", () => {
+    const memory = wrapMemoryContext("User preference");
+    const entries: SessionEntry[] = [];
+    const patches: Record<string, string | null>[] = [
+      { honcho: memory },
+      { tools: "Updated tools" },
+      { honcho: null },
+    ];
+    for (const sections of patches) {
+      entries.push({
+        type: "message",
+        id: String(entries.length),
+        parentId: entries.at(-1)?.id ?? null,
+        timestamp: "2026-01-01T00:00:00.000Z",
+        message: { role: "system", content: "", sections, timestamp: 1 },
+      });
+    }
+    assert.equal(recordedMemorySection([]), null);
+    assert.equal(recordedMemorySection(entries.slice(0, 2)), memory);
+    assert.equal(recordedMemorySection(entries), null);
   });
 });
 

@@ -107,6 +107,7 @@ The `content` field is an array of typed objects:
 ## Subagent Sessions
 
 When the main agent delegates to subagents (worker, reviewer, scout), the subagent `toolResult` contains rich metadata in a `details` field.
+Since pi-subagents 0.91, `subagent_workflow` and `subagent_resume` results have the same `details` structure.
 
 ### Subagent toolResult Structure
 

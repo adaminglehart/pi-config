@@ -490,7 +490,7 @@ function applyEditsToNormalizedContent(
 function normalizePath(path: string): string {
 	const trimmed = path.trim();
 	if (!trimmed) throw new Error("File path cannot be empty.");
-	return trimmed.startsWith("@") ? trimmed.slice(1) : trimmed;
+	return trimmed;
 }
 
 function resolveToCwd(cwd: string, path: string): string {

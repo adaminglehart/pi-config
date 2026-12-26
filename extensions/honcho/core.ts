@@ -70,8 +70,8 @@ const DEFAULTS: HonchoConfig = {
   storeMessages: true,
   injectInSubagents: false,
   storeInSubagents: false,
-  contextTokens: 4000,
-  refreshInterval: 5,
+  contextTokens: 1500,
+  refreshInterval: 0,
   maxMessageChars: 12000,
   searchResults: 10,
   sdkTimeoutMs: 10000,
@@ -376,6 +376,16 @@ export function escapeMemoryBoundary(content: string): string {
   return content
     .replaceAll(MEMORY_OPEN, "&lt;honcho_memory_data&gt;")
     .replaceAll(MEMORY_CLOSE, "&lt;/honcho_memory_data&gt;");
+}
+
+export function recordedMemorySection(entries: readonly SessionEntry[]): string | null {
+  for (let index = entries.length - 1; index >= 0; index--) {
+    const entry = entries[index];
+    if (entry.type !== "message" || entry.message.role !== "system") continue;
+    const section = entry.message.sections?.honcho;
+    if (section !== undefined) return section;
+  }
+  return null;
 }
 
 export function wrapMemoryContext(content: string): string {

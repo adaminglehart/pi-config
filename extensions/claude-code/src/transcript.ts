@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   getDeclaredTools,
   getInitialSystemMessage,
@@ -6,13 +7,14 @@ import {
   type AssistantMessage,
   type ImageContent,
   type Message,
+  type Model,
   type SimpleStreamOptions,
   type SystemMessage,
   type TextContent,
   type Tool,
   type ToolResultMessage,
 } from "@earendil-works/pi-ai";
-import { supportsAdaptiveThinking } from "./model-catalog.ts";
+import { supportsAdaptiveThinking, supportsDisabledThinking } from "./model-catalog.ts";
 import type { NativeContentBlock, NativeFrame, NativeMessage } from "./native-types.ts";
 
 export const TOOL_PREFIX = "mcp__pi__";
@@ -41,7 +43,6 @@ interface ReplayCarrier {
   version: 1;
   message: NativeMessage;
   projection: AssistantProjection;
-  initialUserPrefix?: unknown[];
   initialSystemMessages?: unknown[];
 }
 
@@ -52,6 +53,98 @@ interface AssistantProjection {
 
 function sanitizeSurrogates(text: string): string {
   return text.replace(/[\uD800-\uDFFF]/gu, "\uFFFD");
+}
+
+function nativeToolUseId(id: string): string {
+  return id.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64);
+}
+
+/**
+ * Like pi-ai's transformMessages: skip aborted or errored assistant turns and
+ * their results, and answer any tool call left without a result.
+ */
+function pairToolCalls(messages: Message[]): Message[] {
+  const output: Message[] = [];
+  const pending = new Map<string, string>();
+  const close = () => {
+    for (const [id, name] of pending) {
+      output.push({
+        role: "toolResult",
+        toolCallId: id,
+        toolName: name,
+        content: [{ type: "text", text: "No result provided" }],
+        isError: true,
+        timestamp: Date.now(),
+      });
+    }
+    pending.clear();
+  };
+  for (const message of messages) {
+    if (message.role === "toolResult") {
+      if (pending.delete(message.toolCallId)) output.push(message);
+      continue;
+    }
+    if (message.role !== "system") close();
+    if (message.role === "assistant") {
+      if (message.stopReason === "error" || message.stopReason === "aborted") continue;
+      for (const block of message.content) if (block.type === "toolCall") pending.set(block.id, block.name);
+    }
+    output.push(message);
+  }
+  close();
+  return output;
+}
+
+// Use the same short name in the inventory and replay, independent of tool order.
+function wireToolName(name: string): string {
+  if (/^[A-Za-z0-9_-]{1,50}$/u.test(name)) return name;
+  const digest = createHash("sha256").update(name).digest("hex").slice(0, 8);
+  return `${name.replace(/[^A-Za-z0-9_-]/gu, "_").slice(0, 41)}_${digest}`;
+}
+
+export function prepareMessages(messages: Message[], model: Model<any>): Message[] {
+  const toolCallIds = new Map<string, string>();
+  return pairToolCalls(messages).map((message) => {
+    if (message.role === "toolResult") {
+      const id = toolCallIds.get(message.toolCallId);
+      return id && id !== message.toolCallId ? { ...message, toolCallId: id } : message;
+    }
+    if (message.role !== "assistant") return message;
+    toolCallIds.clear();
+    if (message.provider === model.provider && message.api === model.api && message.model === model.id) {
+      return message;
+    }
+    // Reserve original IDs first so a normalized call cannot take a later
+    // sibling's valid ID. Result order need not match call order.
+    const used = new Set(message.content.flatMap((block) => (block.type === "toolCall" ? [block.id] : [])));
+    let suffix = 0;
+    function distinctToolUseId(raw: string): string {
+      const mapped = toolCallIds.get(raw);
+      if (mapped !== undefined) return mapped;
+      const base = nativeToolUseId(raw);
+      let id = base;
+      while (id !== raw && used.has(id)) {
+        const tail = `_${++suffix}`;
+        id = base.slice(0, 64 - tail.length) + tail;
+      }
+      used.add(id);
+      toolCallIds.set(raw, id);
+      return id;
+    }
+    return {
+      ...message,
+      diagnostics: message.diagnostics?.filter((item) => item.type !== NATIVE_REPLAY_DIAGNOSTIC),
+      content: message.content.flatMap((block): AssistantMessage["content"] => {
+        // Like pi-ai, drop thinking from other models: signatures only validate
+        // for their own model, and replaying it as text reads as visible reply.
+        if (block.type === "thinking") return [];
+        if (block.type === "text") return [{ type: "text", text: block.text }];
+        const id = distinctToolUseId(block.id);
+        const { thoughtSignature, ...toolCall } = block;
+        return [{ ...toolCall, id }];
+      }),
+    };
+  });
 }
 
 function clone<T>(value: T): T {
@@ -82,22 +175,14 @@ function replayCarrier(message: AssistantMessage): ReplayCarrier | undefined {
   return isReplayCarrier(candidate) ? candidate : undefined;
 }
 
-function replayMetadata(messages: Message[], key: "initialUserPrefix" | "initialSystemMessages"): unknown[] | undefined {
+export function getInitialSystemMessages(messages: Message[]): unknown[] | undefined {
   for (let index = messages.length - 1; index >= 0; index--) {
     const message = messages[index];
     if (message?.role !== "assistant") continue;
-    const value = replayCarrier(message)?.[key];
+    const value = replayCarrier(message)?.initialSystemMessages;
     if (value) return clone(value);
   }
   return undefined;
-}
-
-export function getInitialUserPrefix(messages: Message[]): unknown[] | undefined {
-  return replayMetadata(messages, "initialUserPrefix");
-}
-
-export function getInitialSystemMessages(messages: Message[]): unknown[] | undefined {
-  return replayMetadata(messages, "initialSystemMessages");
 }
 
 function projectionsEqual(left: AssistantProjection, right: AssistantProjection): boolean {
@@ -112,15 +197,21 @@ function imageBlock(block: ImageContent): Record<string, unknown> {
 }
 
 function userContent(content: string | (TextContent | ImageContent)[]): unknown[] {
-  if (typeof content === "string") return content ? [{ type: "text", text: sanitizeSurrogates(content) }] : [];
-  return content.map((block) =>
-    block.type === "text" ? { type: "text", text: sanitizeSurrogates(block.text) } : imageBlock(block),
-  );
+  // Claude Code drops blank text blocks from user messages, so one kept here
+  // would have no counterpart in its request.
+  if (typeof content === "string") return content.trim() ? [{ type: "text", text: sanitizeSurrogates(content) }] : [];
+  return content
+    .filter((block) => block.type !== "text" || block.text.trim())
+    .map((block) =>
+      block.type === "text" ? { type: "text", text: sanitizeSurrogates(block.text) } : imageBlock(block),
+    );
 }
 
 function toolResultContent(message: ToolResultMessage): string | unknown[] {
   const hasImages = message.content.some((block) => block.type === "image");
-  if (!hasImages) {
+  // Claude Code flattens an error tool result to one text string and drops its
+  // images, so Pi's blocks would no longer line up with the request it sends.
+  if (!hasImages || message.isError) {
     return sanitizeSurrogates(
       message.content
         .filter((block): block is TextContent => block.type === "text")
@@ -152,7 +243,7 @@ function canonicalAssistantContent(message: AssistantMessage): NativeContentBloc
       blocks.push({
         type: "tool_use",
         id: block.id,
-        name: `${TOOL_PREFIX}${block.name}`,
+        name: `${TOOL_PREFIX}${wireToolName(block.name)}`,
         input: clone(block.arguments) as Record<string, unknown>,
       });
     }
@@ -186,6 +277,7 @@ export function prepareFrames(messages: Message[]): NativeFrame[] {
 
     let role: "user" | "assistant";
     let blocks: unknown[];
+    let model: string | undefined;
 
     if (message.role === "user") {
       role = "user";
@@ -193,6 +285,9 @@ export function prepareFrames(messages: Message[]): NativeFrame[] {
     } else if (message.role === "assistant") {
       role = "assistant";
       blocks = assistantContent(message);
+      // Claude Code strips signed thinking from replayed turns whose model it can't confirm.
+      // Prefer the model that answered: aliases like "default" can't be confirmed and may move.
+      model = message.responseModel ?? message.model;
     } else {
       role = "user";
       blocks = [
@@ -210,7 +305,7 @@ export function prepareFrames(messages: Message[]): NativeFrame[] {
     if (role === "user" && previous?.type === "user") {
       previous.message.content.push(...blocks);
     } else {
-      frames.push({ type: role, message: { role, content: blocks } });
+      frames.push({ type: role, message: { role, content: blocks, ...(model && { model }) } });
     }
   }
 
@@ -270,26 +365,26 @@ export interface ToolManifestEntry {
 export function prepareTools(tools: Tool[]): {
   manifest: ToolManifestEntry[];
   nativeTools: Array<Record<string, unknown>>;
-  names: Set<string>;
+  /** Claude Code wire name (without `TOOL_PREFIX`) to the Pi tool name. */
+  piNames: Map<string, string>;
 } {
-  const names = new Set<string>();
+  const piNames = new Map<string, string>();
   const manifest: ToolManifestEntry[] = [];
   const nativeTools: Array<Record<string, unknown>> = [];
 
   for (const tool of tools) {
-    if (!/^[A-Za-z0-9_-]{1,50}$/u.test(tool.name) || names.has(tool.name)) {
-      throw new Error("Claude Code tool names must be unique ASCII identifiers of at most 50 characters");
-    }
-    names.add(tool.name);
+    const wireName = wireToolName(tool.name);
+    if (piNames.has(wireName)) throw new Error(`Duplicate Claude Code tool name: ${wireName}`);
+    piNames.set(wireName, tool.name);
     const schema = normalizeInputSchema(tool.parameters);
-    manifest.push({ name: tool.name, description: tool.description, inputSchema: schema });
+    manifest.push({ name: wireName, description: tool.description, inputSchema: schema });
     nativeTools.push({
-      name: `${TOOL_PREFIX}${tool.name}`,
+      name: `${TOOL_PREFIX}${wireName}`,
       description: tool.description,
       input_schema: schema,
     });
   }
-  return { manifest, nativeTools, names };
+  return { manifest, nativeTools, piNames };
 }
 
 function nativeSystemBlocks(message: SystemMessage): Array<Record<string, unknown>> {
@@ -299,13 +394,13 @@ function nativeSystemBlocks(message: SystemMessage): Array<Record<string, unknow
   for (const tool of message.toolsRemoved ?? []) {
     blocks.push({
       type: "tool_removal",
-      tool: { type: "tool_reference", name: `${TOOL_PREFIX}${tool.name}` },
+      tool: { type: "tool_reference", name: `${TOOL_PREFIX}${wireToolName(tool.name)}` },
     });
   }
   for (const tool of message.toolsAdded ?? []) {
     blocks.push({
       type: "tool_addition",
-      tool: { type: "tool_reference", name: `${TOOL_PREFIX}${tool.name}` },
+      tool: { type: "tool_reference", name: `${TOOL_PREFIX}${wireToolName(tool.name)}` },
     });
   }
   return blocks;
@@ -325,9 +420,9 @@ export function prepareNativeTranscript(
 
   const declared = getDeclaredTools(messages);
   const prepared = prepareTools(declared);
-  const nativeByName = new Map(
-    prepared.nativeTools.map((tool) => [String(tool.name).slice(TOOL_PREFIX.length), tool]),
-  );
+  // Keyed by Pi name: tool changes and replayed calls carry Pi names, while the
+  // wire name may be an alias.
+  const nativeByName = new Map(declared.map((tool, index) => [tool.name, prepared.nativeTools[index]!]));
   const initialNames = new Set(initialTools.map((tool) => tool.name));
   const initialNative = initialTools.map((tool) => structuredClone(nativeByName.get(tool.name)!));
   initialNative.at(-1)!.cache_control = { type: "ephemeral", ttl: "1h" };
@@ -370,10 +465,14 @@ export function buildExtraBody(
   if (options?.maxTokens !== undefined) body.max_tokens = options.maxTokens;
 
   if (options?.reasoning) {
-    if (supportsAdaptiveThinking(modelId)) body.thinking = { type: "adaptive" };
+    if (supportsAdaptiveThinking(modelId)) body.thinking = { type: "adaptive", display: "summarized" };
     body.output_config = {
       effort: options.reasoning === "minimal" ? "low" : options.reasoning,
     };
+  } else if (!supportsDisabledThinking(modelId)) {
+    // Models such as Opus 5.5 reject `disabled`; use the lowest adaptive effort instead.
+    body.thinking = { type: "adaptive" };
+    body.output_config = { effort: "low" };
   } else {
     body.thinking = { type: "disabled" };
     // Native clear-thinking edits are invalid when thinking is disabled.
@@ -385,7 +484,6 @@ export function buildExtraBody(
 export function makeReplayDiagnostic(
   message: NativeMessage,
   output: AssistantMessage,
-  initialUserPrefix?: unknown[],
   initialSystemMessages?: unknown[],
 ) {
   return {
@@ -396,7 +494,6 @@ export function makeReplayDiagnostic(
         version: 1,
         message: clone(message),
         projection: assistantProjection(output),
-        ...(initialUserPrefix ? { initialUserPrefix: clone(initialUserPrefix) } : {}),
         ...(initialSystemMessages ? { initialSystemMessages: clone(initialSystemMessages) } : {}),
       },
     },

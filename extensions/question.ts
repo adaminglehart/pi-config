@@ -286,14 +286,13 @@ export default function question(pi: ExtensionAPI) {
     if (ctx.mode !== "tui") {
       throw new Error("question requires interactive TUI mode");
     }
-    requestDesktopNotification(pi, {
-      title: "π Question",
-      body: questions.length === 1
-        ? "Pi is waiting for your answer"
-        : "Pi is waiting for your answers",
-    });
+    const message = questions.length === 1
+      ? "Pi is waiting for your answer"
+      : "Pi is waiting for your answers";
+    requestDesktopNotification(pi, { title: "π Question", body: message });
 
-    return ctx.ui.custom<QuestionDetails>((tui, theme, _keybindings, done) => {
+    return ctx.ui.custom<QuestionDetails>(
+      (tui, theme, _keybindings, done) => {
         let currentIndex = 0;
         let optionIndex = 0;
         let otherInput = false;
@@ -830,7 +829,9 @@ export default function question(pi: ExtensionAPI) {
 
         loadEditorForCurrentQuestion();
         return component;
-      });
+      },
+      { blocked: { kind: "question", message } },
+    );
   }
 
   pi.registerTool({

@@ -53,10 +53,6 @@ interface ParsedImageResponse {
   revisedPrompt?: string;
 }
 
-function normalizePath(path: string): string {
-  return path.startsWith("@") ? path.slice(1) : path;
-}
-
 function outputFormatForPath(path: string): OutputFormat {
   switch (extname(path).toLowerCase()) {
     case ".png":
@@ -129,8 +125,7 @@ export default function imagegen(pi: ExtensionAPI) {
     parameters: ImagegenParamsSchema,
 
     async execute(_toolCallId, params, signal, onUpdate, ctx) {
-      const normalizedPath = normalizePath(params.path);
-      const absolutePath = resolve(ctx.cwd, normalizedPath);
+      const absolutePath = resolve(ctx.cwd, params.path);
       const format = outputFormatForPath(absolutePath);
 
       return withFileMutationQueue(absolutePath, async () => {
@@ -146,7 +141,7 @@ export default function imagegen(pi: ExtensionAPI) {
           content: [
             {
               type: "text",
-              text: `Generating ${normalizedPath} with ${IMAGE_MODEL}...`,
+              text: `Generating ${params.path} with ${IMAGE_MODEL}...`,
             },
           ],
           details: {

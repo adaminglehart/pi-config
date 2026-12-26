@@ -10,7 +10,7 @@ const EXTENSIONS_DIR = join(ROOT, "extensions");
 const PI_PACKAGE = "@earendil-works/pi-coding-agent";
 const MINIMUM_NODE_VERSION = "22.19.0";
 
-function run(command: string[]): { exitCode: number; output: string } {
+function run(command: string[]): { exitCode: number | null; output: string } {
   const result = Bun.spawnSync({
     cmd: command,
     cwd: ROOT,

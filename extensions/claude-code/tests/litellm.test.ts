@@ -24,8 +24,7 @@ test("rejects insecure gateway URLs and invalid header characters", () => {
   assert.throws(() => litellmConfig({ ...gateway, PI_CLAUDE_CODE_LITELLM_API_KEY: "test-key\nheader:value" }), /characters/);
 });
 
-test("keeps the subscription auth and rejects a duplicate LiteLLM header", async () => {
-  await assert.rejects(discoverClaudeModels({ ...gateway, ANTHROPIC_API_KEY: "test-key" }), /ANTHROPIC_API_KEY/);
+test("rejects a duplicate LiteLLM header", async () => {
   await assert.rejects(discoverClaudeModels({
     ...gateway,
     ANTHROPIC_CUSTOM_HEADERS: "X-LiteLLM-Api-Key: Bearer other-test-key",

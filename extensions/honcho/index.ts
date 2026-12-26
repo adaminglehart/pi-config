@@ -27,6 +27,7 @@ import {
   honchoSessionId,
   latestSyncMarker,
   loadHonchoConfig,
+  recordedMemorySection,
   resolveWithDeadline,
   safeParentSessionId,
   selectUnseenMessages,
@@ -293,7 +294,7 @@ export default function (pi: ExtensionAPI) {
   ): Promise<string | null> {
     const runtime = await ensureInitialized(runGeneration, ctx);
     const response = await runtime.session.context({
-      summary: true,
+      summary: false,
       tokens: config.contextTokens,
       peerTarget: runtime.userPeer,
       peerPerspective: runtime.aiPeer,
@@ -306,13 +307,11 @@ export default function (pi: ExtensionAPI) {
       },
     });
     const card = response.peerCard?.join("\n") ?? null;
-    const summary = response.summary?.content ?? null;
     const charBudget = Math.max(1000, config.contextTokens * 4);
     return deduplicateSections(
       [
         { heading: "Stable user card", content: card },
         { heading: "Task-relevant user representation", content: response.peerRepresentation },
-        { heading: "Current session summary", content: summary },
       ],
       charBudget,
     );
@@ -410,7 +409,7 @@ export default function (pi: ExtensionAPI) {
     lastInitFailureAt = 0;
     sessionId = honchoSessionId(ctx.sessionManager.getSessionId());
     piSessionId = ctx.sessionManager.getSessionId();
-    cachedContext = null;
+    cachedContext = !deleted && canInject() ? recordedMemorySection(branchEntries(ctx)) : null;
     turnCounter = 0;
     writeQueue = Promise.resolve();
     pendingWrites = 0;
@@ -425,33 +424,25 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("before_agent_start", async (event, ctx) => {
     const runGeneration = generation;
-    if (event.messageType !== "user" || !canInject() || closed || deleted) return;
-    turnCounter += 1;
-    const shouldRefresh =
-      turnCounter === 1 ||
-      (config.refreshInterval > 0 && turnCounter % config.refreshInterval === 0);
-
-    if (shouldRefresh) {
-      const query = event.prompt.trim() || latestPrompt(branchEntries(ctx)) || "user preferences";
-      const contextPromise = fetchContext(runGeneration, ctx, query)
-        .then((context) => {
-          if (isCurrent(runGeneration) && context) cachedContext = context;
-          return context;
-        })
-        .catch((error) => {
+    if (!canInject() || !isCurrent(runGeneration)) return;
+    if (event.messageType === "user") {
+      turnCounter += 1;
+      const initial = turnCounter === 1 && !cachedContext;
+      const refresh = config.refreshInterval > 0 && turnCounter % config.refreshInterval === 0;
+      if (initial || refresh) {
+        const query = event.prompt.trim() || latestPrompt(branchEntries(ctx)) || "user preferences";
+        const request = fetchContext(runGeneration, ctx, query).catch((error) => {
           if (isCurrent(runGeneration)) recordError(error);
           return null;
         });
-      const result = await resolveWithDeadline(contextPromise, config.contextDeadlineMs);
-      if (result.status === "completed" && result.value && isCurrent(runGeneration)) {
-        cachedContext = result.value;
+        const result = await resolveWithDeadline(request, config.contextDeadlineMs);
+        if (!isCurrent(runGeneration)) return;
+        if (result.status === "completed" && result.value) {
+          cachedContext = wrapMemoryContext(result.value);
+        }
       }
     }
-
-    if (!cachedContext || !isCurrent(runGeneration)) return;
-    return {
-      systemPrompt: `${event.systemPrompt}\n\n${wrapMemoryContext(cachedContext)}`,
-    };
+    if (cachedContext) event.systemPromptOptions.sections.honcho = cachedContext;
   });
 
   pi.on("agent_settled", (_event, ctx) => {

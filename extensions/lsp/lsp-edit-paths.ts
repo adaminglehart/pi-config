@@ -19,18 +19,13 @@ interface UnifiedEditResultDetails {
   files: UnifiedEditFileDetails[];
 }
 
-function normalizeHeaderPath(raw: string): string {
-  const trimmed = raw.trim();
-  return trimmed.startsWith("@") ? trimmed.slice(1) : trimmed;
-}
-
 /** Paths from the `[path]` headers of an edit call, for client pre-warm. */
 export function editHeaderPaths(text: string): string[] {
   const paths = new Set<string>();
   for (const line of text.split("\n")) {
     const match = EDIT_FILE_HEADER.exec(line.trim());
     if (!match) continue;
-    const filePath = normalizeHeaderPath(match[1]);
+    const filePath = match[1].trim();
     if (filePath) paths.add(filePath);
   }
   return [...paths];

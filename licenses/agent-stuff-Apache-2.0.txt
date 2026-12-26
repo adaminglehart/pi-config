@@ -4,7 +4,7 @@ Source: mitsuhiko/agent-stuff
 URL: https://github.com/mitsuhiko/agent-stuff
 Revision: 13bc8f87970bec8830aab0f1c0487d35aa7c0917
 Files used: extensions/btw.ts, extensions/session-breakdown.ts,
-extensions/unified-edit.ts, and extensions/goal.ts
+and extensions/unified-edit.ts
 Upstream did not contain a root NOTICE file at this revision.
 
                               Apache License

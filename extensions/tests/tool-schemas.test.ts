@@ -11,7 +11,6 @@ interface ParameterSchema {
 }
 
 const cases = [
-  { path: "goal.ts", tool: "update_goal", field: "status", values: ["complete", "blocked"] },
   { path: "imagegen.ts", tool: "imagegen", field: "quality", values: ["auto", "low", "medium", "high"] },
   { path: "question.ts", tool: "question", field: "questions.items.type", values: ["single", "multiple", "text"] },
   { path: "lsp/index.ts", tool: "lsp", field: "severity", values: ["all", "error", "warning", "info", "hint"] },

@@ -11,7 +11,7 @@
     "extensions": ["./index.ts"]
   },
   "scripts": {
-    "test": "tsx --test tests/*.test.ts",
+    "test": "env -u PI_CLAUDE_CODE_LITELLM_BASE_URL -u PI_CLAUDE_CODE_LITELLM_API_KEY tsx --test tests/*.test.ts",
     "check": "tsc --noEmit"
   },
   "peerDependencies": {
@@ -19,7 +19,7 @@
     "@earendil-works/pi-coding-agent": "*"
   },
   "devDependencies": {
-    "tsx": "4.23.15"
+    "tsx": "4.23.16"
   },
   "engines": {
     "node": ">=22.19.0"

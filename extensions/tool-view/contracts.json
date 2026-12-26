@@ -29,7 +29,7 @@
   {
     "name": "bash",
     "label": "bash",
-    "description": "Execute a bash command.",
+    "description": "Execute a Bash command. Timeout is in seconds. Returns the last 2,000 lines or 50 KiB, whichever is smaller. If truncated, use the reported file path to read the full output.",
     "promptSnippet": "Execute a bash command",
     "promptGuidelines": [
       "Use bash for file exploration, running tests, builds, or git operations.",

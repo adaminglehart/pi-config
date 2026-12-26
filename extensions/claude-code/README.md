@@ -1,7 +1,7 @@
 # Local Claude Code extension
 
 Source: https://github.com/earendil-works/pi-claude-code
-Commit: `70abb65186592ca788b29b3db22c3160d629c41f`
+Commit: `53f46bb5f05ac97c01f077b5bc7b6bb765ce415f`
 License: MIT. See `LICENSE`.
 
 This copy replaces the upstream Git package in the primary Pi agent.
@@ -9,13 +9,6 @@ Pi loads `index.ts`, which loads the upstream entry point in `src/index.ts`.
 Pi supplies the peer dependencies at runtime.
 
 ## Local changes
-
-`setCacheBreakpoint` removes the message's existing cache markers before it
-marks the last content block. This prevents a fifth marker on Fable requests
-after a tool result.
-
-Upstream issue: https://github.com/earendil-works/pi-claude-code/issues/10
-Upstream proposed fix: https://github.com/earendil-works/pi-claude-code/pull/11
 
 LiteLLM routing uses the change from `adaminglehart/pi-claude-code` commit
 `8723afb22c9710e288aa0dd2adbc624fe5f84f2a`.
@@ -30,12 +23,12 @@ pnpm --dir extensions/claude-code run check
 just apply
 ```
 
-The local tests are `tests/cache-breakpoints.test.ts` and
-`tests/litellm.test.ts`.
+The local test is `tests/litellm.test.ts`. The test script unsets the LiteLLM
+variables so that the tests use their local fake server.
 
 ## Return to upstream
 
-First confirm that an upstream version passes the local regression test.
+First confirm that an upstream version supports the LiteLLM routing.
 Then restore the upstream package in `config/settings.base.jsonc`, remove
 `claude-code` from `pi.jsonc`, remove this local copy, and run `just apply`.
 
